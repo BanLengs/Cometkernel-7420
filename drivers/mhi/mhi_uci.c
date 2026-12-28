@@ -206,6 +206,16 @@ static int mhi_uci_client_open(struct inode *mhi_inode,
 		}
 
 		uci_client_handle->uci_ctxt = &mhi_uci_ctxt;
+		/* Nobody had this pipe open when the modem was restarted, so
+		 * nobody took the reset report. The modem is back, do not
+		 * tell the new client that it is gone. */
+		if (!atomic_read(&mhi_uci_ctxt.mhi_disabled) &&
+				uci_client_handle->mhi_status == -ENETRESET) {
+			uci_client_handle->mhi_status = 0;
+			atomic_dec(&uci_client_handle->avail_pkts);
+			pr_info("uranus-mdm: old reset report dropped, pipe %d\n",
+					uci_client_handle->out_chan);
+		}
 		ret_val = mhi_open_channel(&uci_client_handle->outbound_handle,
 				uci_client_handle->out_chan,
 				0,
@@ -305,9 +315,13 @@ static ssize_t mhi_uci_client_read(struct file *file, char __user *buf,
 					"No data avail_pkts %d, chan %d\n",
 					atomic_read(&uci_handle->avail_pkts),
 					chan);
-			wait_event_interruptible(
+			if (wait_event_interruptible(
 					uci_handle->read_wait_queue,
-					(atomic_read(&uci_handle->avail_pkts) > 0));
+					(atomic_read(&uci_handle->avail_pkts) > 0))) {
+				/* a killed reader must not spin here */
+				mutex_unlock(mutex);
+				return -ERESTARTSYS;
+			}
 		} else if ((atomic_read(&uci_handle->avail_pkts) > 0) &&
 				0 == phy_buf && 0 == phy_buf_size &&
 				uci_handle->mhi_status == -ENETRESET) {
@@ -448,7 +462,7 @@ static ssize_t mhi_uci_client_write(struct file *file,
 			if((wait_ret == 0) && !uci_handle->outbound_handle->mhi_dev_ctxt->flags.stop_threads) {
 				mhi_uci_log(UCI_DBG_ERROR,
 					"mhi uci write timeout %d?\n", chan);
-				panic("CP Crash - mhi uci write timeout");
+				ret_val = -EIO;
 			}
 		}
 	}

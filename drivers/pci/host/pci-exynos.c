@@ -376,11 +376,9 @@ retry:
 		} else {
 #ifdef CONFIG_ESOC
 			if (soc_is_exynos7420() && exynos_pcie->ch_num == 0) {
-				if(mdm_get_fatal_status()) {
-					return -EPIPE;
-				} else {
-					panic("PCIE LINK UP FAIL - NEED CP DUMP");
-				}
+				dev_err(dev, "uranus-mdm: modem PCIe link failed, fatal %d\n",
+						mdm_get_fatal_status());
+				return -EPIPE;
 			}
 #endif
 			if (soc_is_exynos7420() && exynos_pcie->ch_num == 1)
@@ -424,6 +422,7 @@ static void handle_wake_func(struct work_struct *work)
 	dev_info(dev, "PCIe: Wake work for RC%d\n", exynos_pcie->ch_num);
 
 #ifdef CONFIG_ESOC
+	/* also drops an edge left over from the time the modem was switched off */
 	if(mdm_get_fatal_status()) {
 		dev_info(dev, "CP is not ready status\n");
 		return;
@@ -433,8 +432,8 @@ static void handle_wake_func(struct work_struct *work)
 	if (exynos_pcie->probe_ok) {
 		exynos_pcie_notify_callback(pp, EXYNOS_PCIE_EVENT_WAKEUP);
 	} else {
-		exynos_pcie_poweron(exynos_pcie->ch_num);
-		exynos_pcie_notify_callback(pp, EXYNOS_PCIE_EVENT_LINKUP);
+		if (!exynos_pcie_poweron(exynos_pcie->ch_num))
+			exynos_pcie_notify_callback(pp, EXYNOS_PCIE_EVENT_LINKUP);
 	}
 }
 
@@ -1996,12 +1995,19 @@ int exynos_pcie_restore_config(struct pci_dev *dev)
 }
 EXPORT_SYMBOL(exynos_pcie_restore_config);
 
+/* uranus-mdm: set while the modem is switched off, so that every disable is
+ * matched by exactly one enable before the next start of the modem.
+ */
+static atomic_t modem_irqs_off = ATOMIC_INIT(0);
+
 int exynos_pcie_disable_irq(int ch_num)
 {
 	struct pcie_port *pp = &g_pcie[ch_num].pp;
 	struct exynos_pcie *exynos_pcie = to_exynos_pcie(pp);
 	int irq;
 
+	if (atomic_xchg(&modem_irqs_off, 1))
+		return 0;
 	irq = gpio_to_irq(exynos_pcie->cp2ap_wake_gpio);
 	disable_irq(irq);
 	disable_irq(pp->irq);
@@ -2009,6 +2015,21 @@ int exynos_pcie_disable_irq(int ch_num)
 	return 0;
 }
 EXPORT_SYMBOL(exynos_pcie_disable_irq);
+
+int exynos_pcie_enable_irq(int ch_num)
+{
+	struct pcie_port *pp = &g_pcie[ch_num].pp;
+	struct exynos_pcie *exynos_pcie = to_exynos_pcie(pp);
+
+	if (!atomic_xchg(&modem_irqs_off, 0))
+		return 0;
+	enable_irq(pp->irq);
+	enable_irq(gpio_to_irq(exynos_pcie->cp2ap_wake_gpio));
+	dev_info(pp->dev, "uranus-mdm: modem interrupts on again\n");
+
+	return 0;
+}
+EXPORT_SYMBOL(exynos_pcie_enable_irq);
 
 int exynos_pcie_dump_link_down_status(int ch_num)
 {

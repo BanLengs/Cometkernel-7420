@@ -44,26 +44,6 @@ enum {
 	CI_MAX,
 };
 
-#ifndef NUM_VREF
-#if defined(S6E3HF2_NUM_VREF)
-#define NUM_VREF S6E3HF2_NUM_VREF
-#elif defined(VMAX)
-#define NUM_VREF VMAX
-#endif
-#endif
-
-#ifndef MAX_GRADATION
-#if defined(S6E3HF2_MAX_GRADATION)
-#define MAX_GRADATION S6E3HF2_MAX_GRADATION
-#endif
-#endif
-
-#ifndef OLED_CMD_GAMMA_CNT
-#if defined(S6E3HF2_OLED_CMD_GAMMA_CNT)
-#define OLED_CMD_GAMMA_CNT S6E3HF2_OLED_CMD_GAMMA_CNT
-#endif
-#endif
-
 struct dim_data {
 	int t_gamma[NUM_VREF][CI_MAX];
 	int mtp[NUM_VREF][CI_MAX];

@@ -200,6 +200,7 @@ int mhi_startup_thread(void *ctxt)
 		mhi_log(MHI_MSG_CRITICAL,
 				"Failed to initialize pcie device, ret %d\n",
 				ret_val);
+		goto msi_config_err;
 	}
 	ret_val = mhi_init_device_ctxt(mhi_pcie_dev,
 					&mhi_pcie_dev->mhi_ctxt);
@@ -340,7 +341,10 @@ sysfs_config_err:
 msi_config_err:
 	pci_disable_msi(pcie_device);
 	pci_disable_device(pcie_device);
-	return ret_val;
+	/* the context is freed or half built: nobody may use it any more */
+	mhi_pcie_dev->mhi_ctxt = NULL;
+	pcie_device->dev.platform_data = NULL;
+	return ret_val ? ret_val : -EIO;
 }
 
 DECLARE_PCI_FIXUP_HEADER(MHI_PCIE_VENDOR_ID,

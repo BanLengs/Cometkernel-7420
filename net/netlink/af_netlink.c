@@ -2037,6 +2037,14 @@ static int netlink_setsockopt(struct socket *sock, int level, int optname,
 		break;
 	}
 #endif /* CONFIG_NETLINK_MMAP */
+	case 11: /* NETLINK_EXT_ACK (Linux 4.12) */
+		/*
+		 * Android netd (Wi-Fi calling tunnel rules) gives up when this
+		 * option is refused. It only asks for extra error text, which
+		 * is optional, so accept it and never send any.
+		 */
+		err = optlen >= sizeof(int) ? 0 : -EINVAL;
+		break;
 	default:
 		err = -ENOPROTOOPT;
 	}

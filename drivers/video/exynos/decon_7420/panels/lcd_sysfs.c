@@ -605,6 +605,9 @@ static ssize_t brightness_table_show(struct device *dev,
 
 	dsim = container_of(panel, struct dsim_device, priv);
 
+	if (!panel->br_tbl || !panel->dim_info)
+		return -ENODEV;
+
 	for (i = 0; i <= EXTEND_BRIGHTNESS; i++) {
 		nit = (panel->gallery_br_tbl && !panel->adaptive_control) ? panel->gallery_br_tbl[i] : panel->br_tbl[i];
 		br_index = get_acutal_br_index(dsim, nit);

@@ -277,7 +277,8 @@ static long esoc_dev_ioctl(struct file *file, unsigned int cmd,
 		put_user(status, (unsigned long __user *)uarg);
 		break;
 	case ESOC_PANIC:
-		panic("hello packet timeout or secure boot fail");
+		pr_err("uranus-mdm: helper reports hello timeout or secure boot fail\n");
+		return -EIO;
 	default:
 		return -EINVAL;
 	};

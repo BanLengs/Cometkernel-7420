@@ -55,6 +55,7 @@ extern int pmdata_gpio_host_ready;
 extern int exynos_pcie_dump_link_down_status(int ch_num);
 
 int exynos_pcie_disable_irq(int ch_num);
+int exynos_pcie_enable_irq(int ch_num);
 
 enum mdm_gpio {
 	AP2MDM_WAKEUP = 0,
@@ -387,6 +388,7 @@ static int mdm_cmd_exe(enum esoc_cmd cmd, struct esoc_clink *esoc)
 		gpio_set_value(MDM_GPIO(mdm, AP2MDM_VDDMIN), 0);
 		gpio_set_value(MDM_GPIO(mdm, AP2MDM_HSIC_READY), 0);
 		mdm_enable_irqs(mdm);
+		exynos_pcie_enable_irq(0);
 		mdm->init = 1;
 		mdm_do_first_power_on(mdm);
 		break;

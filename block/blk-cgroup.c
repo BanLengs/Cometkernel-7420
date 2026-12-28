@@ -443,15 +443,17 @@ struct request_list *__blk_queue_next_rl(struct request_list *rl,
 		ent = &blkg->q_node;
 	}
 
-	/* walk to the next list_head, skip root blkcg */
-	ent = ent->next;
-	if (ent == &q->root_blkg->q_node)
-		ent = ent->next;
-	if (ent == &q->blkg_list)
-		return NULL;
-
-	blkg = container_of(ent, struct blkcg_gq, q_node);
-	return &blkg->rl;
+	/*
+	 * Walk to the next blkg, skip root blkcg.  @q->root_blkg can't be used
+	 * to recognize it: it is NULL after switching from cfq to noop, while
+	 * blkg_lookup_create() still adds a root blkg whose rl is never set up.
+	 */
+	for (ent = ent->next; ent != &q->blkg_list; ent = ent->next) {
+		blkg = container_of(ent, struct blkcg_gq, q_node);
+		if (blkg->blkcg != &blkcg_root)
+			return &blkg->rl;
+	}
+	return NULL;
 }
 
 static int blkcg_reset_stats(struct cgroup *cgroup, struct cftype *cftype,

@@ -303,11 +303,22 @@ MHI_STATUS mhi_mallocmemregion(mhi_meminfo *meminfo, size_t size)
 	meminfo->va_aligned = meminfo->va_unaligned;
 	meminfo->pa_aligned = meminfo->pa_unaligned;
 	meminfo->size = size;
-	if ((meminfo->pa_unaligned + size) >= MHI_DATA_SEG_WINDOW_END_ADDR)
+	if (0 == meminfo->va_unaligned) {
+		pr_err("uranus-mdm: no memory for MHI, size %zu\n", size);
 		return MHI_STATUS_ERROR;
-
-	if (0 == meminfo->va_unaligned)
+	}
+	pr_info("uranus-mdm: MHI memory at 0x%llx size %zu\n",
+		(unsigned long long)meminfo->pa_unaligned, size);
+	if ((meminfo->pa_unaligned + size) >= MHI_DATA_SEG_WINDOW_END_ADDR) {
+		pr_err("uranus-mdm: MHI memory is above the modem window\n");
+		dma_free_coherent(
+			&((mhi_devices.device_list[0]).pcie_device->dev), size,
+			(void *)meminfo->va_unaligned,
+			(dma_addr_t)meminfo->pa_unaligned);
+		meminfo->va_unaligned = 0;
+		meminfo->va_aligned = 0;
 		return MHI_STATUS_ERROR;
+	}
 	mb();
 	return MHI_STATUS_SUCCESS;
 }
@@ -315,10 +326,13 @@ MHI_STATUS mhi_mallocmemregion(mhi_meminfo *meminfo, size_t size)
 void mhi_freememregion(mhi_meminfo *meminfo)
 {
 	mb();
-	dma_free_coherent(meminfo->dev,
+	if (0 == meminfo->va_unaligned)
+		return;
+	dma_free_coherent(
+			&((mhi_devices.device_list[0]).pcie_device->dev),
 			meminfo->size,
-			(dma_addr_t *)&meminfo->pa_unaligned,
-			GFP_DMA);
+			(void *)meminfo->va_unaligned,
+			(dma_addr_t)meminfo->pa_unaligned);
 
 	meminfo->va_aligned = 0;
 	meminfo->pa_aligned = 0;

@@ -1772,7 +1772,7 @@ struct dsim_panel_ops s6e3ha2_panel_ops = {
 };
 
 
-struct dsim_panel_ops *s6e3ha2_get_priv_ops(struct dsim_device *dsim)
+struct dsim_panel_ops *dsim_panel_get_priv_ops(struct dsim_device *dsim)
 {
 	if (dynamic_lcd_type == LCD_TYPE_S6E3HA0_WQXGA)
 		return &s6e3ha0_panel_ops;

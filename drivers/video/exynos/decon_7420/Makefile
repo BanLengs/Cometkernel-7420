@@ -17,4 +17,9 @@ obj-$(CONFIG_SOC_EXYNOS7580) += decon_reg_7580.o
 obj-$(CONFIG_EXYNOS_DECON_MDNIE) += mdnie_reg_7420.o decon_mdnie.o
 obj-$(CONFIG_VIDEO_EXYNOS_HDMI_CEC) += s5p-hdmi_cec.o
 s5p-hdmi_cec-y += hdmi_cec.o hdmi_cec_ctrl.o
+# Models with the Samsung modem use the V1.3 panel driver (S6 and S6 edge in one kernel)
+ifeq ($(CONFIG_SEC_MODEM_V1),y)
+obj-y += panels_shannon/
+else
 obj-y += panels/
+endif

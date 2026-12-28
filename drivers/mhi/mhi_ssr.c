@@ -115,7 +115,11 @@ void mhi_link_state_cb(struct exynos_pcie_notify *notify)
 		if (0 == mhi_pcie_dev->link_up_cntr) {
 			mhi_log(MHI_MSG_INFO,
 				"Initializing MHI for the first time\n");
-				mhi_startup_thread(mhi_pcie_dev);
+				if (mhi_startup_thread(mhi_pcie_dev) ||
+						!mhi_pcie_dev->mhi_ctxt) {
+					pr_err("uranus-mdm: MHI start failed, modem data link stays off\n");
+					break;
+				}
 				mhi_dev_ctxt = mhi_pcie_dev->mhi_ctxt;
 				pci_set_master(mhi_pcie_dev->pcie_device);
 				init_mhi_base_state(mhi_dev_ctxt);
@@ -128,6 +132,8 @@ void mhi_link_state_cb(struct exynos_pcie_notify *notify)
 	case EXYNOS_PCIE_EVENT_WAKEUP:
 		mhi_log(MHI_MSG_CRITICAL,
 			"Received MSM_PCIE_EVENT_WAKE\n");
+		if (NULL == mhi_dev_ctxt)
+			return;
 		__pm_stay_awake(&mhi_dev_ctxt->wake_lock);
 		__pm_relax(&mhi_dev_ctxt->wake_lock);
 		if (atomic_read(&mhi_dev_ctxt->flags.pending_resume)) {

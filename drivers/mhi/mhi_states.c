@@ -550,7 +550,9 @@ MHI_STATUS process_RESET_transition(mhi_device_ctxt *mhi_dev_ctxt,
 	mhi_dev_ctxt->counters.mhi_reset_cntr++;
 
 	if (mhi_dev_ctxt->counters.mhi_reset_cntr >= 10) {
-		panic("CP Crash: need CP dump");
+		pr_err("uranus-mdm: modem link not ready after 10 tries, giving up\n");
+		mhi_dev_ctxt->counters.mhi_reset_cntr = 0;
+		return MHI_STATUS_ERROR;
 	}
 	ret_val = mhi_test_for_device_ready(mhi_dev_ctxt);
 	switch (ret_val) {

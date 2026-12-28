@@ -48,8 +48,11 @@ static struct attribute_group mhi_attribute_group = {
 int mhi_suspend(struct pci_dev *pcie_dev, pm_message_t state)
 {
 	int r = 0;
-	mhi_device_ctxt *mhi_dev_ctxt =
-		*(mhi_device_ctxt **)((pcie_dev->dev).platform_data);
+	mhi_device_ctxt *mhi_dev_ctxt;
+	/* data link never started: nothing to save, do not block sleep */
+	if (NULL == pcie_dev->dev.platform_data)
+		return 0;
+	mhi_dev_ctxt = *(mhi_device_ctxt **)((pcie_dev->dev).platform_data);
 	mhi_log(MHI_MSG_ERROR, "[%s]\n", __func__);
 	if (NULL == mhi_dev_ctxt)
 		return -EINVAL;
@@ -75,9 +78,13 @@ int mhi_suspend(struct pci_dev *pcie_dev, pm_message_t state)
 int mhi_resume(struct pci_dev *pcie_dev)
 {
 	int r = 0;
-	mhi_device_ctxt *mhi_dev_ctxt =
-			*(mhi_device_ctxt **)((pcie_dev->dev).platform_data);
+	mhi_device_ctxt *mhi_dev_ctxt;
+	if (NULL == pcie_dev->dev.platform_data)
+		return 0;
+	mhi_dev_ctxt = *(mhi_device_ctxt **)((pcie_dev->dev).platform_data);
 	mhi_log(MHI_MSG_ERROR, "[%s]\n", __func__);
+	if (NULL == mhi_dev_ctxt)
+		return 0;
 	r = mhi_initiate_m0(mhi_dev_ctxt);
 	if (r)
 		goto exit;

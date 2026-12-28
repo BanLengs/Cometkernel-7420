@@ -327,8 +327,8 @@ static void do_epoch_check(struct subsys_device *dev)
 	if (time_first && n >= max_restarts_check) {
 		if ((curr_time->tv_sec - time_first->tv_sec) <
 				max_history_time_check)
-			panic("Subsystems have crashed %d times in less than "
-				"%ld seconds!", max_restarts_check,
+			pr_err("uranus-mdm: %d crashes in less than %ld seconds\n",
+				max_restarts_check,
 				max_history_time_check);
 	}
 
@@ -383,8 +383,7 @@ static void subsystem_shutdown(struct subsys_device *dev, void *data)
 
 	pr_info("[%p]: Shutting down %s\n", current, name);
 	if (dev->desc->shutdown(dev->desc) < 0)
-		panic("subsys-restart: [%p]: Failed to shutdown %s!",
-			current, name);
+		pr_err("uranus-mdm: failed to shut down %s\n", name);
 	subsys_set_state(dev, SUBSYS_OFFLINE);
 }
 
@@ -405,13 +404,16 @@ static void subsystem_powerup(struct subsys_device *dev, void *data)
 
 	pr_info("[%p]: Powering up %s\n", current, name);
 	init_completion(&dev->err_ready);
-	if (dev->desc->powerup(dev->desc) < 0)
-		panic("[%p]: Powerup error: %s!", current, name);
+	if (dev->desc->powerup(dev->desc) < 0) {
+		pr_err("uranus-mdm: powerup of %s failed, left offline\n", name);
+		return;
+	}
 
 	ret = wait_for_err_ready(dev);
-	if (ret)
-		panic("[%p]: Timed out waiting for error ready: %s!",
-			current, name);
+	if (ret) {
+		pr_err("uranus-mdm: %s did not report ready, left offline\n", name);
+		return;
+	}
 	subsys_set_state(dev, SUBSYS_ONLINE);
 }
 
