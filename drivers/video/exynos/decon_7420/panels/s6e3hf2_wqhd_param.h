@@ -5,25 +5,21 @@
 #include <linux/kernel.h>
 
 
-struct lcd_seq_info {
-	unsigned char	*cmd;
-	unsigned int	len;
-	unsigned int	sleep;
-};
+/* lcd_seq_info already defined */
 
-#define POWER_IS_ON(pwr)			(pwr <= FB_BLANK_NORMAL)
-#define LEVEL_IS_HBM(brightness)	(brightness == EXTEND_BRIGHTNESS)
-#define UNDER_MINUS_20(temperature)	(temperature <= -20)
-#define UNDER_0(temperature)	(temperature <= 0)
+#define S6E3HF2_POWER_IS_ON(pwr)			(pwr <= FB_BLANK_NORMAL)
+#define S6E3HF2_LEVEL_IS_HBM(brightness)	(brightness == S6E3HF2_EXTEND_BRIGHTNESS)
+#define S6E3HF2_UNDER_MINUS_20(temperature)	(temperature <= -20)
+#define S6E3HF2_UNDER_0(temperature)	(temperature <= 0)
 
 
-#define CAPS_IS_ON(nit)				(nit >= 41)
+#define S6E3HF2_CAPS_IS_ON(nit)				(nit >= 41)
 
-#define NORMAL_TEMPERATURE			25	/* 25 degrees Celsius */
-#define EXTEND_BRIGHTNESS 	439
-#define UI_MAX_BRIGHTNESS 	255
-#define UI_MIN_BRIGHTNESS 	0
-#define UI_DEFAULT_BRIGHTNESS 134
+#define S6E3HF2_NORMAL_TEMPERATURE			25	/* 25 degrees Celsius */
+#define S6E3HF2_EXTEND_BRIGHTNESS 	439
+#define S6E3HF2_UI_MAX_BRIGHTNESS 	255
+#define S6E3HF2_UI_MIN_BRIGHTNESS 	0
+#define S6E3HF2_UI_DEFAULT_BRIGHTNESS 134
 
 #define S6E3HF2_MTP_ADDR 			0xC8
 #define S6E3HF2_MTP_SIZE 			35
@@ -39,17 +35,17 @@ struct lcd_seq_info {
 #define S6E3HF2_ID_LEN				3
 #define S6E3HF2_CODE_REG			0xD6
 #define S6E3HF2_CODE_LEN			5
-#define TSET_REG			0xB8 /* TSET: Global para 8th */
-#define TSET_LEN			9
-#define TSET_MINUS_OFFSET			0x03
-#define ELVSS_REG			0xB6
-#define ELVSS_LEN			23   /* elvss: Global para 22th */
-#define VINT_REG					0xF4
-#define VINT_LEN					3
+#define S6E3HF2_TSET_REG			0xB8 /* TSET: Global para 8th */
+#define S6E3HF2_TSET_LEN			9
+#define S6E3HF2_TSET_MINUS_OFFSET			0x03
+#define S6E3HF2_ELVSS_REG			0xB6
+#define S6E3HF2_ELVSS_LEN			23   /* elvss: Global para 22th */
+#define S6E3HF2_VINT_REG					0xF4
+#define S6E3HF2_VINT_LEN					3
 
-#define GAMMA_CMD_CNT 		36
-#define AID_CMD_CNT			3
-#define ELVSS_CMD_CNT		3
+#define S6E3HF2_GAMMA_CMD_CNT 		36
+#define S6E3HF2_AID_CMD_CNT			3
+#define S6E3HF2_ELVSS_CMD_CNT		3
 
 
 #define S6E3HF2_WQXGA_ID1 		0x404013
@@ -74,35 +70,35 @@ struct lcd_seq_info {
 #define S6E3HF2_REG_MIC_LEN	1
 
 #ifdef CONFIG_LCD_DOZE_MODE
-#define	ALPM_OFF			0
-#define ALPM_ON_LOW			1
-#define HLPM_ON_LOW			2
-#define ALPM_ON_HIGH			3
-#define HLPM_ON_HIGH			4
+#define	S6E3HF2_ALPM_OFF			0
+#define S6E3HF2_ALPM_ON_LOW			1
+#define S6E3HF2_HLPM_ON_LOW			2
+#define S6E3HF2_ALPM_ON_HIGH			3
+#define S6E3HF2_HLPM_ON_HIGH			4
 #endif
 
 #if defined(CONFIG_LCD_ALPM) || defined(CONFIG_LCD_DOZE_MODE)
-#define UNSUPPORT_ALPM					0
-#define SUPPORT_30HZALPM				1
-#define SUPPORT_LOWHZALPM				2
+#define S6E3HF2_UNSUPPORT_ALPM					0
+#define S6E3HF2_SUPPORT_30HZALPM				1
+#define S6E3HF2_SUPPORT_LOWHZALPM				2
 #endif
 
-static const unsigned int VINT_DIM_TABLE[] = {
+static const unsigned int S6E3HF2_VINT_DIM_TABLE[] = {
 	5,	6,	7,	8,	9,
 	10,	11,	12,	13,	14
 };
 
-static const unsigned char VINT_TABLE[] = {
+static const unsigned char S6E3HF2_VINT_TABLE[] = {
 	0x18, 0x19, 0x1A, 0x1B, 0x1C,
 	0x1D, 0x1E, 0x1F, 0x20, 0x21
 };
 
-static const unsigned char SEQ_TEST_KEY_ON_F0[] = {
+static const unsigned char S6E3HF2_SEQ_TEST_KEY_ON_F0[] = {
 	0xF0,
 	0x5A, 0x5A
 };
 
-static const unsigned char SEQ_TEST_KEY_OFF_F0[] = {
+static const unsigned char S6E3HF2_SEQ_TEST_KEY_OFF_F0[] = {
 	0xF0,
 	0xA5, 0xA5
 };
@@ -117,12 +113,12 @@ static const unsigned char SEQ_TEST_KEY_OFF_F1[] = {
 	0xA5, 0xA5,
 };
 
-static const unsigned char SEQ_TEST_KEY_ON_FC[] = {
+static const unsigned char S6E3HF2_SEQ_TEST_KEY_ON_FC[] = {
 	0xFC,
 	0x5A, 0x5A
 };
 
-static const unsigned char SEQ_TEST_KEY_OFF_FC[] = {
+static const unsigned char S6E3HF2_SEQ_TEST_KEY_OFF_FC[] = {
 	0xFC,
 	0xA5, 0xA5
 };
@@ -179,12 +175,12 @@ static const unsigned char SEQ_ELVSS_SET[] = {
 	0x0A	/* ELVSS: MAX*/
 };
 
-static const unsigned char SEQ_GAMMA_UPDATE[] = {
+static const unsigned char S6E3HF2_SEQ_GAMMA_UPDATE[] = {
 	0xF7,
 	0x03
 };
 
-static const unsigned char SEQ_GAMMA_UPDATE_L[] = {
+static const unsigned char S6E3HF2_SEQ_GAMMA_UPDATE_L[] = {
 	0xF7,
 	0x00,
 };
@@ -199,10 +195,10 @@ static const unsigned char SEQ_TSET[] = {
 	0x19
 };
 
-static const unsigned char SEQ_TE_ON[] = {
+static const unsigned char S6E3HF2_SEQ_TE_ON[] = {
 	0x35
 };
-static const unsigned char SEQ_TE_OFF[] = {
+static const unsigned char S6E3HF2_SEQ_TE_OFF[] = {
 	0x34,
 };
 
@@ -241,7 +237,7 @@ static const unsigned char SEQ_TE_START_SETTING[] = {
 	0x10, 0x09, 0xFF, 0x00, 0x09
 };
 
-static const unsigned char SEQ_HBM_OFF[] = {
+static const unsigned char S6E3HF2_SEQ_HBM_OFF[] = {
 	0x53,
 	0x00
 };
@@ -292,26 +288,26 @@ static const unsigned char SEQ_WQXGA_PARTIAL_UPDATE[] = {
 	0x00, 0x00, 0x05, 0x9F,
 };
 
-#define ACL_OPR_LEN		ARRAY_SIZE(S6E3HF2_SEQ_ACL_ON_OPR_12)
-#define ACL_CMD_LEN		ARRAY_SIZE(S6E3HF2_SEQ_ACL_ON)
+#define S6E3HF2_ACL_OPR_LEN		ARRAY_SIZE(S6E3HF2_SEQ_ACL_ON_OPR_12)
+#define S6E3HF2_ACL_CMD_LEN		ARRAY_SIZE(S6E3HF2_SEQ_ACL_ON)
 
 enum {
-	HBM_STATUS_OFF,
-	HBM_STATUS_ON,
-	HBM_STATUS_MAX,
+	S6E3HF2_HBM_STATUS_OFF,
+	S6E3HF2_HBM_STATUS_ON,
+	S6E3HF2_HBM_STATUS_MAX,
 };
 
 enum {
-	ACL_STATUS_OFF,
-	ACL_STATUS_ON,
-	ACL_STATUS_MAX
+	S6E3HF2_ACL_STATUS_OFF,
+	S6E3HF2_ACL_STATUS_ON,
+	S6E3HF2_ACL_STATUS_MAX
 };
 
 enum {
-	ACL_OPR_OFF,
-	ACL_OPR_8P,
-	ACL_OPR_15P,
-	ACL_OPR_MAX
+	S6E3HF2_ACL_OPR_OFF,
+	S6E3HF2_ACL_OPR_8P,
+	S6E3HF2_ACL_OPR_15P,
+	S6E3HF2_ACL_OPR_MAX
 };
 
 #if defined(CONFIG_FB_DSU)
@@ -391,57 +387,57 @@ static const unsigned char SEQ_MCD_OFF_SET2[][2] = {
 #endif
 
 #ifdef CONFIG_LCD_HMT
-#define DEFAULT_HMT_BRIGHTNESS			162
-#define	HMT_OFF							0
-#define HMT_ON							1
+#define S6E3HF2_DEFAULT_HMT_BRIGHTNESS			162
+#define	S6E3HF2_HMT_OFF							0
+#define S6E3HF2_HMT_ON							1
 
-static const unsigned char SEQ_HMT_ON1[] = {	/* aid */
+static const unsigned char S6E3HF2_SEQ_HMT_ON1[] = {	/* aid */
 	0xB2,
 	0x03, 0x13, 0x04, 0x10, 0x10, 0x00
 };
-static const unsigned char SEQ_HMT_ON2[] = {		/* porch */
+static const unsigned char S6E3HF2_SEQ_HMT_ON2[] = {		/* porch */
 	0xF3,
 	0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10
 };
-static const unsigned char SEQ_HMT_ON3[] = {		/* PASET Setting  */
+static const unsigned char S6E3HF2_SEQ_HMT_ON3[] = {		/* PASET Setting  */
 	0x2B,
 	0x00, 0x00, 0x09, 0xFF
 };
 
-static const unsigned char HF2_A2_IRC_off[2] = {0xB8, 0x00};
+static const unsigned char S6E3HF2_HF2_A2_IRC_off[2] = {0xB8, 0x00};
 
-static const unsigned char SEQ_SELECT_ALPM[] = {
+static const unsigned char S6E3HF2_SEQ_SELECT_ALPM[] = {
 	0xBB,
 	0xC4
 };
 
-static const unsigned char SEQ_SELECT_HLPM[] = {
+static const unsigned char S6E3HF2_SEQ_SELECT_HLPM[] = {
 	0xBB,
 	0x54
 };
 
-static const unsigned char SEQ_2NIT_MODE_ON[] = {
+static const unsigned char S6E3HF2_SEQ_2NIT_MODE_ON[] = {
 	0x53, 0x03
 };
 
-static const unsigned char SEQ_40NIT_MODE_ON[] = {
+static const unsigned char S6E3HF2_SEQ_40NIT_MODE_ON[] = {
 	0x53, 0x02
 };
 
-static const unsigned char SEQ_NORMAL_MODE_ON[] = {
+static const unsigned char S6E3HF2_SEQ_NORMAL_MODE_ON[] = {
 	0x53, 0x00
 };
 
-static const unsigned char SEQ_HMT_OFF1[] = {	/* aid */
+static const unsigned char S6E3HF2_SEQ_HMT_OFF1[] = {	/* aid */
 	0xB2,
 	0xA5, 0x30, 0x04, 0x10, 0x10, 0x40
 };
 
-static const unsigned char SEQ_HMT_AID_FORWARD1[] = {	/* G.Param */
+static const unsigned char S6E3HF2_SEQ_HMT_AID_FORWARD1[] = {	/* G.Param */
 	0xF2,
 	0x67, 0x41, 0xC5, 0x0A, 0x06
 };
-static const unsigned char SEQ_HMT_AID_FORWARD2[] = {	/* G.Param */
+static const unsigned char S6E3HF2_SEQ_HMT_AID_FORWARD2[] = {	/* G.Param */
 	0xCB,
 	0x18, 0x31, 0x81, 0x01, 0xF4, 0x26, 0x46, 0x00,
 	0xE1, 0x06, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -452,12 +448,12 @@ static const unsigned char SEQ_HMT_AID_FORWARD2[] = {	/* G.Param */
 	0xD1, 0x51, 0xD1, 0xD1, 0xCD, 0x0F, 0x0B
 };
 
-static const unsigned char SEQ_HMT_AID_REVERSE1[] = {	/* G.Param */
+static const unsigned char S6E3HF2_SEQ_HMT_AID_REVERSE1[] = {	/* G.Param */
 	0xF2,
 	0x67, 0x41, 0xC5, 0x0E, 0x02
 };
 
-static const unsigned char SEQ_HMT_AID_REVERSE2[] = {	/* G.Param */
+static const unsigned char S6E3HF2_SEQ_HMT_AID_REVERSE2[] = {	/* G.Param */
 	0xCB,
 	0x18, 0x31, 0x81, 0x01, 0xF0, 0x26, 0x46, 0x00,
 	0xE1, 0x02, 0x0D, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -476,7 +472,7 @@ static const unsigned char SEQ_ALPM2NIT_MODE_ON[] = {
 	0x53, 0x23
 };
 
-static const unsigned char SEQ_NORMAL_MODE_ON[] = {
+static const unsigned char S6E3HF2_SEQ_NORMAL_MODE_ON[] = {
 	0x53, 0x00
 };
 
@@ -488,51 +484,51 @@ static const unsigned char SEQ_GLOBAL_PARAM_21[] = {
 
 
 enum {
-	HBM_INTER_OFF = 0,
-	HBM_COLORBLIND_ON,
-	HBM_GALLERY_ON,
+	S6E3HF2_HBM_INTER_OFF = 0,
+	S6E3HF2_HBM_COLORBLIND_ON,
+	S6E3HF2_HBM_GALLERY_ON,
 };
 
 enum {
-	TEMP_ABOVE_0,		/* T > 0 */
-	TEMP_UNDER_0,		/* -20 < T <= 0 */
-	TEMP_UNDER_MINUS_20,	/* T <= -20 */
-	TEMP_MAX
+	S6E3HF2_TEMP_ABOVE_0,		/* T > 0 */
+	S6E3HF2_TEMP_UNDER_0,		/* -20 < T <= 0 */
+	S6E3HF2_TEMP_UNDER_MINUS_20,	/* T <= -20 */
+	S6E3HF2_TEMP_MAX
 };
 
 enum {
-	IBRIGHTNESS_002NIT,
-	IBRIGHTNESS_003NIT,
-	IBRIGHTNESS_004NIT,
-	IBRIGHTNESS_005NIT,
-	IBRIGHTNESS_006NIT,
+	S6E3HF2_IBRIGHTNESS_002NIT,
+	S6E3HF2_IBRIGHTNESS_003NIT,
+	S6E3HF2_IBRIGHTNESS_004NIT,
+	S6E3HF2_IBRIGHTNESS_005NIT,
+	S6E3HF2_IBRIGHTNESS_006NIT,
 
-	IBRIGHTNESS_360NIT = 64,
-	IBRIGHTNESS_382NIT,
-	IBRIGHTNESS_407NIT,
-	IBRIGHTNESS_433NIT,
-	IBRIGHTNESS_461NIT,
-	IBRIGHTNESS_491NIT,
-	IBRIGHTNESS_517NIT,
-	IBRIGHTNESS_545NIT,
-	IBRIGHTNESS_600NIT,
-	IBRIGHTNESS_HBM_MAX
+	S6E3HF2_IBRIGHTNESS_360NIT = 64,
+	S6E3HF2_IBRIGHTNESS_382NIT,
+	S6E3HF2_IBRIGHTNESS_407NIT,
+	S6E3HF2_IBRIGHTNESS_433NIT,
+	S6E3HF2_IBRIGHTNESS_461NIT,
+	S6E3HF2_IBRIGHTNESS_491NIT,
+	S6E3HF2_IBRIGHTNESS_517NIT,
+	S6E3HF2_IBRIGHTNESS_545NIT,
+	S6E3HF2_IBRIGHTNESS_600NIT,
+	S6E3HF2_IBRIGHTNESS_HBM_MAX
 };
 
-static const char HBM_INTER_22TH_OFFSET[IBRIGHTNESS_HBM_MAX][TEMP_MAX] = {
-	[IBRIGHTNESS_002NIT] =				{0x00,	0x04,	-0x01},
-	[IBRIGHTNESS_003NIT] =				{0x00,	0x03,	-0x02},
-	[IBRIGHTNESS_004NIT] =				{0x00,	0x02,	-0x03},
-	[IBRIGHTNESS_005NIT] =				{0x00,	0x01,	-0x04},
-	[IBRIGHTNESS_006NIT ... IBRIGHTNESS_360NIT] =	{0x00,	0x00,	-0x05},
-	[IBRIGHTNESS_382NIT] =				{-0x02,	-0x02,	-0x02},
-	[IBRIGHTNESS_407NIT] =				{-0x04,	-0x04,	-0x04},
-	[IBRIGHTNESS_433NIT] =				{-0x06,	-0x06,	-0x06},
-	[IBRIGHTNESS_461NIT] =				{-0x06,	-0x06,	-0x06},
-	[IBRIGHTNESS_491NIT] =				{-0x06,	-0x06,	-0x06},
-	[IBRIGHTNESS_517NIT] =				{-0x06,	-0x06,	-0x06},
-	[IBRIGHTNESS_545NIT] =				{-0x06,	-0x06,	-0x06},
-	[IBRIGHTNESS_600NIT] =				{-0x06,	-0x06,	-0x06}
+static const char S6E3HF2_HBM_INTER_22TH_OFFSET[S6E3HF2_IBRIGHTNESS_HBM_MAX][S6E3HF2_TEMP_MAX] = {
+	[S6E3HF2_IBRIGHTNESS_002NIT] =				{0x00,	0x04,	-0x01},
+	[S6E3HF2_IBRIGHTNESS_003NIT] =				{0x00,	0x03,	-0x02},
+	[S6E3HF2_IBRIGHTNESS_004NIT] =				{0x00,	0x02,	-0x03},
+	[S6E3HF2_IBRIGHTNESS_005NIT] =				{0x00,	0x01,	-0x04},
+	[S6E3HF2_IBRIGHTNESS_006NIT ... S6E3HF2_IBRIGHTNESS_360NIT] =	{0x00,	0x00,	-0x05},
+	[S6E3HF2_IBRIGHTNESS_382NIT] =				{-0x02,	-0x02,	-0x02},
+	[S6E3HF2_IBRIGHTNESS_407NIT] =				{-0x04,	-0x04,	-0x04},
+	[S6E3HF2_IBRIGHTNESS_433NIT] =				{-0x06,	-0x06,	-0x06},
+	[S6E3HF2_IBRIGHTNESS_461NIT] =				{-0x06,	-0x06,	-0x06},
+	[S6E3HF2_IBRIGHTNESS_491NIT] =				{-0x06,	-0x06,	-0x06},
+	[S6E3HF2_IBRIGHTNESS_517NIT] =				{-0x06,	-0x06,	-0x06},
+	[S6E3HF2_IBRIGHTNESS_545NIT] =				{-0x06,	-0x06,	-0x06},
+	[S6E3HF2_IBRIGHTNESS_600NIT] =				{-0x06,	-0x06,	-0x06}
 };
 
 #endif /* __S6E3HF2_PARAM_H__ */

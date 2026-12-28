@@ -403,6 +403,11 @@ struct fts_ts_info {
 	unsigned int cover_type;
 
 	unsigned char lowpower_flag;
+	bool singletap_enabled;
+	bool st_tracking;
+	unsigned long st_down_jiffies;
+	int st_down_x;
+	int st_down_y;
 	bool lowpower_mode;
 	bool deepsleep_mode;
 	bool wirelesscharger_mode;

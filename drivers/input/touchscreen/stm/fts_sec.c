@@ -103,6 +103,7 @@ static void smartcover_cmd(void *device_data);
 #ifdef FTS_SUPPORT_STRINGLIB
 static void quick_shot_enable(void *device_data);
 static void scrub_enable(void *device_data);
+static void singletap_enable(void *device_data);
 static void quick_app_access_enable(void *device_data);
 static void direct_indicator_enable(void *device_data);
 static void spay_enable(void *device_data);
@@ -202,6 +203,7 @@ struct ft_cmd ft_commands[] = {
 #ifdef FTS_SUPPORT_STRINGLIB
 	{FT_CMD("quick_shot_enable", quick_shot_enable),},
 	{FT_CMD("scrub_enable", scrub_enable),},
+	{FT_CMD("singletap_enable", singletap_enable),},
 	{FT_CMD("quick_app_access_enable", quick_app_access_enable),},
 	{FT_CMD("direct_indicator_enable", direct_indicator_enable),},
 	{FT_CMD("spay_enable", spay_enable),},
@@ -3690,6 +3692,33 @@ out:
 	info->cmd_state = CMD_STATUS_WAITING;
 
 	tsp_debug_info(true, &info->client->dev, "%s: %s\n", __func__, buff);
+}
+
+static void singletap_enable(void *device_data)
+{
+	struct fts_ts_info *info = (struct fts_ts_info *)device_data;
+	char buff[CMD_STR_LEN] = { 0 };
+
+	set_default_result(info);
+
+	if (info->cmd_param[0] < 0 || info->cmd_param[0] > 1) {
+		snprintf(buff, sizeof(buff), "%s", "NG");
+		info->cmd_state = CMD_STATUS_FAIL;
+	} else {
+		info->singletap_enabled = !!info->cmd_param[0];
+		if (info->singletap_enabled)
+			info->lowpower_flag |= FTS_LOWP_FLAG_BLACK_UI;
+		else
+			info->lowpower_flag &= ~FTS_LOWP_FLAG_BLACK_UI;
+
+		tsp_debug_info(true, &info->client->dev,
+			"%s: singletap_enabled=%d, lowpower_flag=0x%x\n",
+			__func__, info->singletap_enabled, info->lowpower_flag);
+		snprintf(buff, sizeof(buff), "%s", "OK");
+		info->cmd_state = CMD_STATUS_OK;
+	}
+
+	set_cmd_result(info, buff, strnlen(buff, sizeof(buff)));
 }
 
 static void scrub_enable(void *device_data)

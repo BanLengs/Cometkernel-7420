@@ -18,6 +18,15 @@
 #include "dsim_backlight.h"
 #include "panel_info.h"
 
+extern unsigned int lcdtype;
+
+#if defined(CONFIG_PANEL_S6E3HA2_DYNAMIC)
+extern struct dsim_panel_ops *s6e3ha2_get_priv_ops(struct dsim_device *dsim);
+#endif
+#if defined(CONFIG_PANEL_S6E3HF2_DYNAMIC)
+extern struct dsim_panel_ops *s6e3hf2_get_priv_ops(struct dsim_device *dsim);
+#endif
+
 #if defined(CONFIG_EXYNOS_DECON_MDNIE_LITE)
 #include "mdnie.h"
 #if defined(CONFIG_PANEL_S6E3HF2_DYNAMIC)
@@ -38,6 +47,17 @@
 #endif
 
 #if defined(CONFIG_EXYNOS_DECON_MDNIE_LITE)
+#if defined(CONFIG_EXYNOS_DECON_MDNIE_LITE) && !defined(CONFIG_PANEL_S6E3HA2_DYNAMIC) && !defined(CONFIG_PANEL_S6E3HA3_DYNAMIC) && !defined(CONFIG_PANEL_S6E3HF3_DYNAMIC)
+#ifndef __LCD_SEQ_INFO_DEFINED__
+#define __LCD_SEQ_INFO_DEFINED__
+struct lcd_seq_info {
+	unsigned char	*cmd;
+	unsigned int	len;
+	unsigned int	sleep;
+};
+#endif
+#endif
+
 static int mdnie_lite_write_set(struct dsim_device *dsim, struct lcd_seq_info *seq, u32 num)
 {
 	int ret = 0, i;
@@ -91,12 +111,40 @@ int mdnie_lite_read(struct dsim_device *dsim, u8 addr, u8 *buf, u32 size)
 }
 #endif
 
+#ifndef NORMAL_TEMPERATURE
+#if defined(S6E3HF2_NORMAL_TEMPERATURE)
+#define NORMAL_TEMPERATURE S6E3HF2_NORMAL_TEMPERATURE
+#endif
+#endif
+
+#ifndef ACL_STATUS_ON
+#define ACL_STATUS_ON 1
+#endif
+
+#ifndef HMT_ON
+#if defined(S6E3HF2_HMT_ON)
+#define HMT_ON S6E3HF2_HMT_ON
+#endif
+#endif
+
 static int dsim_panel_early_probe(struct dsim_device *dsim)
 {
 	int ret = 0;
 	struct panel_private *panel = &dsim->priv;
 
+#if defined(CONFIG_PANEL_S6E3HA2_DYNAMIC) && defined(CONFIG_PANEL_S6E3HF2_DYNAMIC)
+	if ((lcdtype & 0x00ff0000) == 0x00410000 || (lcdtype & 0xff0000) == 0x410000) {
+		panel->ops = s6e3hf2_get_priv_ops(dsim);
+	} else {
+		panel->ops = s6e3ha2_get_priv_ops(dsim);
+	}
+#elif defined(CONFIG_PANEL_S6E3HF2_DYNAMIC)
+	panel->ops = s6e3hf2_get_priv_ops(dsim);
+#elif defined(CONFIG_PANEL_S6E3HA2_DYNAMIC)
+	panel->ops = s6e3ha2_get_priv_ops(dsim);
+#else
 	panel->ops = dsim_panel_get_priv_ops(dsim);
+#endif
 
 	if (panel->ops->early_probe) {
 		ret = panel->ops->early_probe(dsim);

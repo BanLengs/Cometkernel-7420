@@ -42,7 +42,7 @@ uint8_t check_custom_kernel(void);
 
 /* size */
 #define SEC_NFC_MSG_MIN_SIZE	1
-#define SEC_NFC_MSG_MAX_SIZE	(256 + 4)
+#define SEC_NFC_MSG_MAX_SIZE	512
 
 /* wait for device stable */
 #define SEC_NFC_VEN_WAIT_TIME	(100)
@@ -136,7 +136,7 @@ enum readable_state {
 #define SEC_NFC_SET_NPT_MODE	_IOW(SEC_NFC_MAGIC, 4, unsigned int)
 
 /* size */
-#define SEC_NFC_MSG_MAX_SIZE	(256 + 4)
+#define SEC_NFC_MSG_MAX_SIZE	512
 
 /* wait for device stable */
 #ifdef CONFIG_SEC_NFC_MARGINTIME

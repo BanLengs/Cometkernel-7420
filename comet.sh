@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# CometKernel Build Script V1.2 by garrett20090
+# CometKernel Build Script V1.3 by garrett20090
 # (hardened: fail-fast preflight checks, safe ramdisk copy, clearer error output)
 
 set -Eeo pipefail
@@ -66,7 +66,7 @@ CR_PRODUCT=$CR_DIR/Comet/Product
 CR_AIK=${AIK_TOOLS:-$CR_DIR/Comet/A.I.K}
 CR_KERNEL=$CR_DIR/arch/arm64/boot/Image
 CR_DTB=$CR_DIR/boot.img-dtb
-CR_VERSION=V1.2
+CR_VERSION=V1.3
 CR_NAME=CometKernel
 CR_DATE=$(date +%Y%m%d)
 BOOT_MAX=${BOOT_MAX:-$((28 * 1024 * 1024))}
@@ -129,7 +129,7 @@ set_device()
         G92X)
             CR_GROUP="S6/S6E"
             CR_VARIANT=G92X
-            CR_CONFIG=exynos7420-zeroflte_defconfig
+            CR_CONFIG=exynos7420-zerolte_defconfig
             CR_DTSFILES="G92X_universal.dtb"
             ;;
         G92X_P)
@@ -142,7 +142,7 @@ set_device()
             CR_GROUP="S6 Edge+"
             CR_VARIANT=G928X
             CR_CONFIG=exynos7420-zenlte_defconfig
-            CR_DTSFILES="exynos7420-zenlte_eur_open_05.dtb exynos7420-zenlte_eur_open_06.dtb exynos7420-zenlte_eur_open_07.dtb"
+            CR_DTSFILES="exynos7420-zenlte_uni_open_09.dtb"
             ;;
         A810F)
             CR_GROUP="A8 2016"
@@ -232,13 +232,18 @@ if [ -z "$CLEAN" ]; then
         CLEAN=n
     fi
 fi
-if [ "$CLEAN" = "Y" ] || [ "$CLEAN" = "y" ]; then
-    echo "Clean Build"
-    CR_CLEAN=1
-else
-    echo "Dirty Build"
-    CR_CLEAN=0
-fi
+case "$CLEAN" in
+    [Yy]|[Yy][Ee][Ss])
+        echo "Clean Build"
+        CR_CLEAN=1
+        CR_DIRTY_TAG=""
+        ;;
+    *)
+        echo "Dirty Build"
+        CR_CLEAN=0
+        CR_DIRTY_TAG="-dirty"
+        ;;
+esac
 
 set_device "$DEVICE"
 
@@ -318,6 +323,13 @@ BUILD_HACKS()
     echo "----------------------------------------------"
 }
 
+# Remove temporary files only (keeps object files for the next dirty build)
+CLEAN_TEMP()
+{
+    rm -f "$CR_DTB"
+    rm -f "$CR_DTS_DIR"/.*.tmp "$CR_DTS_DIR"/.*.cmd "$CR_DTS_DIR"/*.dtb
+}
+
 BUILD_CLEAN()
 {
     if [ "$CR_CLEAN" = 1 ]; then
@@ -329,14 +341,14 @@ BUILD_CLEAN()
         echo " "
         echo " Skip Full cleaning"
     fi
-    rm -rf "$CR_DTB" "$CR_DIR/.config"
-    rm -rf "$CR_DTS_DIR"/.*.tmp "$CR_DTS_DIR"/.*.cmd "$CR_DTS_DIR"/*.dtb
+    rm -f "$CR_DIR/.config"
+    CLEAN_TEMP
     mkdir -p "$CR_OUT" "$CR_PRODUCT"
 }
 
 BUILD_IMAGE_NAME()
 {
-    CR_IMAGE_NAME=$CR_NAME-$CR_VERSION-$CR_VARIANT-$CR_DATE
+    CR_IMAGE_NAME=$CR_NAME-$CR_VERSION-$CR_VARIANT-$CR_DATE$CR_DIRTY_TAG
 }
 
 BUILD_ZIMAGE()
@@ -354,6 +366,10 @@ BUILD_ZIMAGE()
     LOG_READY=1
     rm -f "$CR_KERNEL"
     kmake "$CR_CONFIG" >>"$CR_LOG" 2>&1 || die "defconfig failed: $CR_CONFIG (see $CR_LOG)"
+    # Stop the kernel from appending its own git "-g<hash>-dirty" suffix.
+    # The script decides about "-dirty" itself (see CR_DIRTY_TAG).
+    sed -i 's/^CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/' "$CR_DIR/.config"
+    kmake olddefconfig >>"$CR_LOG" 2>&1 || die "olddefconfig failed (see $CR_LOG)"
     local opt
     for opt in CONFIG_BPF_SYSCALL CONFIG_CGROUP_BPF; do
         grep -q "^$opt=y" "$CR_DIR/.config" || echo "WARNING: $opt is not enabled in .config"
@@ -361,6 +377,9 @@ BUILD_ZIMAGE()
     kmake -j"$CR_JOBS" >>"$CR_LOG" 2>&1 || die "kernel compile failed (see $CR_LOG)"
     [ -s "$CR_KERNEL" ] || die "Image was not produced"
     sizT=$(( $(stat -c %s "$CR_KERNEL") / 1024 ))
+    if [ -f "$CR_DIR/include/config/kernel.release" ]; then
+        CR_RELEASE=$(cat "$CR_DIR/include/config/kernel.release")
+    fi
     echo " "
     echo "----------------------------------------------"
 }
@@ -440,7 +459,7 @@ PACK_BOOT_IMG()
         ( cd "$CR_AIK" && ./cleanup.sh ) >>"$CR_LOG" 2>&1 || echo "WARNING: A.I.K cleanup failed"
     fi
     rm -rf "$CR_AIK/ramdisk" "$CR_AIK/split_img"
-    BUILD_CLEAN
+    CLEAN_TEMP
 }
 
 BUILD_OUT()
@@ -448,6 +467,7 @@ BUILD_OUT()
     echo " "
     echo "----------------------------------------------"
     echo "$CR_VARIANT kernel build finished in $((SECONDS / 60)) min $((SECONDS % 60)) s."
+    echo "Kernel release    = ${CR_RELEASE:-unknown}"
     echo "Compiled DTB Size = $sizdT Kb"
     echo "Kernel Image Size = $sizT Kb"
     echo "Boot Image   Size = $sizkT Kb (limit $((BOOT_MAX / 1024)) Kb)"
@@ -467,7 +487,6 @@ RUN_BUILD()
     BUILD_CLEAN
     BUILD_ZIMAGE
     BUILD_DTB
-    BUILD_IMAGE_NAME
     PACK_BOOT_IMG
     BUILD_OUT
 }

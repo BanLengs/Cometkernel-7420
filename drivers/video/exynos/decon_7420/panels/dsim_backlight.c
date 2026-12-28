@@ -708,6 +708,12 @@ static int panel_set_brightness(struct backlight_device *bd)
 {
 	int ret = 0;
 	int brightness = bd->props.brightness;
+
+	/* AOD brightness floor */
+	if (brightness == 0) {
+		bd->props.brightness = 40;
+		brightness = 40;
+	}
 	struct panel_private *priv = bl_get_data(bd);
 	struct dsim_device *dsim;
 

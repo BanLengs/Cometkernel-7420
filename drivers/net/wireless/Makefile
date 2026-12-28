@@ -81,3 +81,5 @@ ifneq ($(CONFIG_DEBUG_LOCK_ALLOC),y)
 obj-$(CONFIG_LGUIWLAN)	+= mwlan_aarp/
 obj-$(CONFIG_LGUIWLAN)	+= ipsecdrvtl/
 endif
+
+obj-$(CONFIG_ANDROID_WONDER) += wonder/

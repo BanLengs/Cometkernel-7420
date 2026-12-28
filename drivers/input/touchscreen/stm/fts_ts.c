@@ -82,6 +82,7 @@
 #else
 #define dt2w_is_enabled() (0)
 #endif
+#define fts_lpm_touch_active(info) (dt2w_is_enabled() || (info)->singletap_enabled)
 
 static struct i2c_driver fts_i2c_driver;
 
@@ -931,7 +932,7 @@ static unsigned char fts_event_handler_type_b(struct fts_ts_info *info,
 #ifdef FTS_SUPPORT_SIDE_GESTURE
 		case EVENTID_SIDE_TOUCH:
 		case EVENTID_SIDE_TOUCH_DEBUG:
-			if (dt2w_is_enabled()) {
+			if (fts_lpm_touch_active(info)) {
 				input_sync(info->input_dev);
 				break;
 			}
@@ -1055,7 +1056,7 @@ static unsigned char fts_event_handler_type_b(struct fts_ts_info *info,
 			break;
 
 		case EVENTID_ENTER_POINTER:
-			if (!dt2w_is_enabled() && info->fts_power_state == FTS_POWER_STATE_LOWPOWER)
+			if (!fts_lpm_touch_active(info) && info->fts_power_state == FTS_POWER_STATE_LOWPOWER)
 				break;
 
 			info->touch_count++;
@@ -1063,7 +1064,7 @@ static unsigned char fts_event_handler_type_b(struct fts_ts_info *info,
 			booster_restart = true;
 #endif
 		case EVENTID_MOTION_POINTER:
-			if (!dt2w_is_enabled() && info->fts_power_state == FTS_POWER_STATE_LOWPOWER) {
+			if (!fts_lpm_touch_active(info) && info->fts_power_state == FTS_POWER_STATE_LOWPOWER) {
 				tsp_debug_info(true, &info->client->dev, "%s: low power mode\n", __func__);
 				fts_release_all_finger(info);
 				break;
@@ -1081,7 +1082,7 @@ static unsigned char fts_event_handler_type_b(struct fts_ts_info *info,
 				break;
 			}
 
-			if (!dt2w_is_enabled() && info->fts_power_state == FTS_POWER_STATE_LOWPOWER)
+			if (!fts_lpm_touch_active(info) && info->fts_power_state == FTS_POWER_STATE_LOWPOWER)
 				break;
 
 			x = data[1 + EventNum * FTS_EVENT_SIZE] +
@@ -1140,11 +1141,19 @@ static unsigned char fts_event_handler_type_b(struct fts_ts_info *info,
 
 			info->finger[TouchID].lx = x;
 			info->finger[TouchID].ly = y;
+			if (EventID == EVENTID_ENTER_POINTER &&
+				info->fts_power_state == FTS_POWER_STATE_LOWPOWER &&
+				info->singletap_enabled && TouchID == 0) {
+				info->st_tracking = true;
+				info->st_down_jiffies = jiffies;
+				info->st_down_x = x;
+				info->st_down_y = y;
+			}
 
 			break;
 
 		case EVENTID_LEAVE_POINTER:
-			if (!dt2w_is_enabled() && info->fts_power_state == FTS_POWER_STATE_LOWPOWER)
+			if (!fts_lpm_touch_active(info) && info->fts_power_state == FTS_POWER_STATE_LOWPOWER)
 				break;
 
 			if (info->touch_count <= 0) {
@@ -1152,6 +1161,25 @@ static unsigned char fts_event_handler_type_b(struct fts_ts_info *info,
 				fts_release_all_finger(info);
 				break;
 			}
+			if (info->fts_power_state == FTS_POWER_STATE_LOWPOWER &&
+				info->singletap_enabled && TouchID == 0 && info->st_tracking) {
+				info->st_tracking = false;
+				if (time_before(jiffies, info->st_down_jiffies + msecs_to_jiffies(350)) &&
+					abs(info->finger[TouchID].lx - info->st_down_x) < 80 &&
+					abs(info->finger[TouchID].ly - info->st_down_y) < 80) {
+					info->scrub_id = 8;
+					info->scrub_x = info->finger[TouchID].lx;
+					info->scrub_y = info->finger[TouchID].ly;
+					tsp_debug_info(true, &info->client->dev,
+						"%s: Single Tap AOD (%d, %d)\n",
+						__func__, info->scrub_x, info->scrub_y);
+					input_report_key(info->input_dev, KEY_BLACK_UI_GESTURE, 1);
+					input_sync(info->input_dev);
+					input_report_key(info->input_dev, KEY_BLACK_UI_GESTURE, 0);
+					input_sync(info->input_dev);
+				}
+			}
+
 
 			info->touch_count--;
 
@@ -2642,7 +2670,7 @@ static int fts_stop_device(struct fts_ts_info *info)
 		goto out;
 	}
 
-	if (info->lowpower_mode) {
+	if (info->lowpower_mode || fts_lpm_touch_active(info)) {
 #ifdef FTS_SUPPORT_SIDE_GESTURE
 		if (info->board->support_sidegesture) {
 			tsp_debug_info(true, &info->client->dev, "%s mainscreen disable flag:%d, clear\n", __func__, info->mainscr_disable);
@@ -2661,10 +2689,10 @@ static int fts_stop_device(struct fts_ts_info *info)
 			fts_delay(20);
 		}
 #endif
-		if (!dt2w_is_enabled())
+		if (!fts_lpm_touch_active(info))
 			fts_command(info, FTS_CMD_LOWPOWER_MODE); //FIXME
 
-		if (dt2w_is_enabled() || (!dt2w_is_enabled() && device_may_wakeup(&info->client->dev)))
+		if (fts_lpm_touch_active(info) || (!fts_lpm_touch_active(info) && device_may_wakeup(&info->client->dev)))
 			enable_irq_wake(info->irq);
 
 		fts_command(info, FLUSHBUFFER);
@@ -2750,7 +2778,7 @@ static int fts_start_device(struct fts_ts_info *info)
 
 		enable_irq(info->irq);
 
-		if (dt2w_is_enabled() || (!dt2w_is_enabled() && device_may_wakeup(&info->client->dev)))
+		if (fts_lpm_touch_active(info) || (!fts_lpm_touch_active(info) && device_may_wakeup(&info->client->dev)))
 			disable_irq_wake(info->irq);
 	} else {
 		if (info->board->power)
@@ -2823,7 +2851,7 @@ static int fb_notifier_callback(struct notifier_block *self,
 			break;
 		case FB_BLANK_POWERDOWN:
 		#ifdef CONFIG_TOUCHSCREEN_DOUBLETAP2WAKE
-			if(!dt2w_is_enabled()){
+			if(!fts_lpm_touch_active(tc_data)){
 				fts_input_close(tc_data->input_dev);
 				break;
 			}
